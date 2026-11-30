@@ -1,6 +1,6 @@
 # Reality — 3x-ui + REALITY 一键部署
 
-在 Ubuntu 22.04 / Debian 12 VPS 上，用一条命令完成：
+在 Ubuntu 22.04 / 24.04 / Debian 12 VPS 上，用一条命令完成：
 
 - Nginx 静态站（默认三套原创模板：厨房换算、桌面整理手册、读书笔记站）
 - Let's Encrypt 证书签发与自动续期（HTTP-01 webroot）

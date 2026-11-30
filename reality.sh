@@ -89,6 +89,27 @@ cmd_ok() {
     command -v "$1" >/dev/null 2>&1
 }
 
+wait_apt_lock() {
+    local i=0
+    local held=0
+    while (( i < 240 )); do
+        held=0
+        if cmd_ok fuser; then
+            fuser -s /var/lib/dpkg/lock 2>/dev/null && held=1
+            fuser -s /var/lib/dpkg/lock-frontend 2>/dev/null && held=1
+            fuser -s /var/lib/apt/lists/lock 2>/dev/null && held=1
+            fuser -s /var/cache/apt/archives/lock 2>/dev/null && held=1
+        else
+            pgrep -x -u root 'apt-get' >/dev/null 2>&1 && held=1
+            pgrep -x -u root 'dpkg' >/dev/null 2>&1 && held=1
+        fi
+        [[ "${held}" -eq 0 ]] && return 0
+        (( i++ ))
+        sleep 2
+    done
+    return 1
+}
+
 gen_secret() {
     local n="${1:-16}"
     openssl rand -base64 "$((n * 2))" 2>/dev/null | tr -dc 'a-zA-Z0-9' | head -c "$n"
@@ -489,6 +510,7 @@ firewall_setup() {
 
     if ! cmd_ok ufw; then
         export DEBIAN_FRONTEND=noninteractive
+        wait_apt_lock || die "等待 APT 锁释放超时。"
         apt-get update -y >/dev/null
         apt-get install -y -q ufw >/dev/null || die "安装 ufw 失败。"
     fi
@@ -532,6 +554,7 @@ firewall_setup() {
 # ---------------------------------------------------------------------------
 install_nginx() {
     export DEBIAN_FRONTEND=noninteractive
+    wait_apt_lock || die "等待 APT 锁释放超时。"
     apt-get update -y >/dev/null
     apt-get install -y -q nginx >/dev/null || die "安装 Nginx 失败。"
     rm -f /etc/nginx/sites-enabled/default
@@ -540,6 +563,7 @@ install_nginx() {
 
 install_certbot() {
     export DEBIAN_FRONTEND=noninteractive
+    wait_apt_lock || die "等待 APT 锁释放超时。"
     apt-get install -y -q certbot >/dev/null || die "安装 Certbot 失败。"
 }
 
@@ -884,6 +908,7 @@ deploy_theme() {
 ensure_python3() {
     cmd_ok python3 || {
         export DEBIAN_FRONTEND=noninteractive
+        wait_apt_lock || die "等待 APT 锁释放超时。"
         apt-get install -y -q python3 >/dev/null || die "安装 python3 失败。"
     }
 }
@@ -937,6 +962,7 @@ install_xui() {
     chmod +x "${script}"
 
     info "安装 3x-ui (固定版本 ${XUI_RELEASE})..."
+    wait_apt_lock || die "等待 APT 锁释放超时。"
     XUI_NONINTERACTIVE=1 \
     XUI_PANEL_PORT="${PORT_PANEL}" \
     XUI_USERNAME="${PANEL_USER}" \
@@ -1179,6 +1205,7 @@ create_reality_inbound() {
 # ---------------------------------------------------------------------------
 install_base() {
     export DEBIAN_FRONTEND=noninteractive
+    wait_apt_lock || die "等待 APT 锁释放超时。"
     apt-get update -y >/dev/null
     apt-get install -y -q curl ca-certificates openssl python3 dnsutils ufw >/dev/null || \
         die "基础依赖安装失败。"
