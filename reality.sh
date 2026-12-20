@@ -511,8 +511,8 @@ firewall_setup() {
     if ! cmd_ok ufw; then
         export DEBIAN_FRONTEND=noninteractive
         wait_apt_lock || die "等待 APT 锁释放超时。"
-        apt-get update -y >/dev/null
-        apt-get install -y -q ufw >/dev/null || die "安装 ufw 失败。"
+        apt-get -o DPkg::Lock::Timeout=180 update -y >/dev/null
+        apt-get -o DPkg::Lock::Timeout=180 install -y -q ufw >/dev/null || die "安装 ufw 失败。"
     fi
 
     # 已有规则先保存, 避免破坏既有服务
@@ -555,8 +555,8 @@ firewall_setup() {
 install_nginx() {
     export DEBIAN_FRONTEND=noninteractive
     wait_apt_lock || die "等待 APT 锁释放超时。"
-    apt-get update -y >/dev/null
-    apt-get install -y -q nginx >/dev/null || die "安装 Nginx 失败。"
+    apt-get -o DPkg::Lock::Timeout=180 update -y >/dev/null
+    apt-get -o DPkg::Lock::Timeout=180 install -y -q nginx >/dev/null || die "安装 Nginx 失败。"
     rm -f /etc/nginx/sites-enabled/default
     systemctl enable nginx >/dev/null 2>&1 || true
 }
@@ -564,7 +564,7 @@ install_nginx() {
 install_certbot() {
     export DEBIAN_FRONTEND=noninteractive
     wait_apt_lock || die "等待 APT 锁释放超时。"
-    apt-get install -y -q certbot >/dev/null || die "安装 Certbot 失败。"
+    apt-get -o DPkg::Lock::Timeout=180 install -y -q certbot >/dev/null || die "安装 Certbot 失败。"
 }
 
 write_nginx_http_conf() {
@@ -909,7 +909,7 @@ ensure_python3() {
     cmd_ok python3 || {
         export DEBIAN_FRONTEND=noninteractive
         wait_apt_lock || die "等待 APT 锁释放超时。"
-        apt-get install -y -q python3 >/dev/null || die "安装 python3 失败。"
+        apt-get -o DPkg::Lock::Timeout=180 install -y -q python3 >/dev/null || die "安装 python3 失败。"
     }
 }
 
@@ -1206,8 +1206,8 @@ create_reality_inbound() {
 install_base() {
     export DEBIAN_FRONTEND=noninteractive
     wait_apt_lock || die "等待 APT 锁释放超时。"
-    apt-get update -y >/dev/null
-    apt-get install -y -q curl ca-certificates openssl python3 dnsutils ufw >/dev/null || \
+    apt-get -o DPkg::Lock::Timeout=180 update -y >/dev/null
+    apt-get -o DPkg::Lock::Timeout=180 install -y -q curl ca-certificates openssl python3 dnsutils psmisc ufw >/dev/null || \
         die "基础依赖安装失败。"
 }
 
